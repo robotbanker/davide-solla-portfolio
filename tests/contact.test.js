@@ -395,6 +395,91 @@ test("enquiries prefer the configured Namecheap mailbox over Resend", async () =
   }
 });
 
+test("SMTP authentication rejection falls back to Resend with the enquiry idempotency key", async () => {
+  const previous = {
+    createTransport: nodemailer.createTransport,
+    fetch: global.fetch,
+    apiKey: process.env.RESEND_API_KEY,
+    smtpPass: process.env.SMTP_PASS
+  };
+  const calls = [];
+  nodemailer.createTransport = () => ({
+    sendMail: async () => {
+      const error = new Error("authentication rejected");
+      error.code = "EAUTH";
+      error.responseCode = 535;
+      throw error;
+    }
+  });
+  global.fetch = async (url, options) => {
+    calls.push({ url, options });
+    return { ok: true, text: async () => JSON.stringify({ id: "resend-fallback-message" }) };
+  };
+  process.env.SMTP_PASS = "fixture-expired-password";
+  process.env.RESEND_API_KEY = "fixture-resend-key";
+
+  try {
+    const result = await sendEnquiry({
+      enquiryId: fixture.enquiry_id,
+      name: fixture.contact.name,
+      email: fixture.contact.email,
+      project: fixture.project.type,
+      message: fixture.project.message,
+      attribution: fixture.attribution
+    });
+    assert.deepEqual(result, { provider: "resend", message_id: "resend-fallback-message" });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, "https://api.resend.com/emails");
+    assert.equal(calls[0].options.headers["idempotency-key"], `website-enquiry/${fixture.enquiry_id}`);
+  } finally {
+    nodemailer.createTransport = previous.createTransport;
+    global.fetch = previous.fetch;
+    for (const [key, value] of Object.entries({
+      RESEND_API_KEY: previous.apiKey,
+      SMTP_PASS: previous.smtpPass
+    })) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test("an ambiguous SMTP failure does not fall back to a second provider", async () => {
+  const previous = {
+    createTransport: nodemailer.createTransport,
+    fetch: global.fetch,
+    apiKey: process.env.RESEND_API_KEY,
+    smtpPass: process.env.SMTP_PASS
+  };
+  nodemailer.createTransport = () => ({
+    sendMail: async () => {
+      const error = new Error("connection lost after DATA");
+      error.code = "ETIMEDOUT";
+      error.command = "DATA";
+      throw error;
+    }
+  });
+  let resendCalls = 0;
+  global.fetch = async () => { resendCalls += 1; };
+  process.env.SMTP_PASS = "fixture-private-email-password";
+  process.env.RESEND_API_KEY = "fixture-resend-key";
+
+  try {
+    await assert.rejects(sendEnquiry({ email: fixture.contact.email }), { code: "ETIMEDOUT" });
+    assert.equal(resendCalls, 0);
+  } finally {
+    nodemailer.createTransport = previous.createTransport;
+    global.fetch = previous.fetch;
+    for (const [key, value] of Object.entries({
+      RESEND_API_KEY: previous.apiKey,
+      SMTP_PASS: previous.smtpPass
+    })) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
 test("a failed notification remains retryable and is recorded after acceptance", async () => {
   const notifications = [];
   const failedHandler = createContactHandler({
