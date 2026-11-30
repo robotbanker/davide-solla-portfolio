@@ -287,7 +287,9 @@
         <a class="privacy-detail-link" href="/privacy">Read the full privacy notice</a>
       </section>`;
 
-    document.body.append(banner, modal);
+    const coverPrivacy = document.querySelector("[data-cover-privacy]");
+    (coverPrivacy || document.body).append(banner);
+    document.body.append(modal);
 
     document.querySelectorAll("[data-privacy-choice]").forEach((button) => {
       button.addEventListener("click", () => {
@@ -296,6 +298,8 @@
         banner.hidden = true;
         if (settingsWereOpen) {
           closeSettings();
+        } else if (coverPrivacy) {
+          document.querySelector(".cover-actions a")?.focus({ preventScroll: true });
         } else {
           document.querySelector("[data-privacy-settings]")?.focus();
         }

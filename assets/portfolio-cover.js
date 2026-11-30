@@ -78,7 +78,7 @@
       frame.setAttribute("data-current", "");
       count.textContent = String(current + 1).padStart(2, "0");
       if (manual) {
-        status.textContent = frame.querySelector("h2").textContent + ", " + frame.querySelector("a").getAttribute("aria-label") + ", " + frame.getAttribute("aria-label");
+        status.textContent = frame.querySelector(".cover-service").textContent + ", " + frame.querySelector("a").getAttribute("aria-label") + ", " + frame.getAttribute("aria-label");
         if (linkHadFocus) frame.querySelector("a").focus({ preventScroll: true });
       }
       break;

@@ -65,7 +65,7 @@ test("the cover pairs eight published stories with their service and responsive 
   assert.deepEqual(new Set(frames.map(([, id]) => id)), new Set(Object.keys(expected)));
   assert.equal((hero.match(/fetchpriority="high"/g) || []).length, 1);
   for (const [, id, frame] of frames) {
-    assert.ok(frame.includes('<h2>' + expected[id] + '</h2>'));
+    assert.ok(frame.includes('<p class="cover-service">' + expected[id] + '</p>'));
     assert.ok(frame.includes('href="/work/' + id + '"'));
     for (const size of ["wide", "phone"]) {
       const source = frame.match(new RegExp('assets/images/cover-series/' + id + '-' + size + '(?:-[0-9]+)?\\.webp'));

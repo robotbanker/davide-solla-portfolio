@@ -1230,14 +1230,16 @@ const initActiveNav = () => {
       .filter((entry) => entry.isIntersecting)
       .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
 
-    if (visible?.target?.id) {
-      setActiveNavLink(`#${visible.target.id}`);
+    if (visible) {
+      setActiveNavLink(visible.target.id ? `#${visible.target.id}` : "");
     }
   }, {
     rootMargin: "-38% 0px -54% 0px",
     threshold: [0, 0.18, 0.4]
   });
 
+  const cover = document.querySelector(".portfolio-cover");
+  if (cover) observer.observe(cover);
   observedSections.forEach((section) => observer.observe(section));
 };
 
