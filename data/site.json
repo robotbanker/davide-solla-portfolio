@@ -188,6 +188,7 @@
     {
       "id": "inna",
       "updatedAt": "2026-11-12T08:18:58.000Z",
+      "servicePath": "/services/model-portfolio-photographer-london",
       "section": "editorials",
       "title": "Inna",
       "kicker": "Studio Portrait",
@@ -245,6 +246,7 @@
     },
     {
       "id": "julia",
+      "servicePath": "/services/model-portfolio-photographer-london",
       "section": "editorials",
       "title": "Julia",
       "kicker": "Portrait story",

@@ -23,6 +23,16 @@ const request = (body) => {
   return req;
 };
 
+const formRequest = (body) => {
+  const req = Readable.from([new URLSearchParams(body).toString()]);
+  req.method = "POST";
+  req.headers = {
+    "content-type": "application/x-www-form-urlencoded; charset=UTF-8",
+    "x-forwarded-for": `fixture-${Math.random()}`
+  };
+  return req;
+};
+
 const response = () => {
   const headers = {};
   return {
@@ -601,6 +611,105 @@ test("legacy internal contact notifications cannot loop back into Radar", async 
   assert.equal(synced, 0);
   assert.equal(sent, 1);
   assert.deepEqual(JSON.parse(res.body), { ok: true });
+});
+
+test("a native browser form uses durable intake and returns a private HTML confirmation", async () => {
+  const operations = [];
+  let capturedEnquiry;
+  const handler = createContactHandler({
+    now: () => new Date(fixture.submitted_at),
+    rateLimit: allow,
+    sync: async (event) => {
+      operations.push("persist");
+      assert.match(event.enquiry_id, /^enq_[a-f0-9]{32}$/);
+      assert.equal(event.contact.name, "A & B");
+      assert.equal(event.project.message, "Editorial portraits & lookbook");
+      capturedEnquiry = event.enquiry_id;
+      return { notification_status: "pending" };
+    },
+    send: async (enquiry) => {
+      operations.push("email");
+      assert.equal(enquiry.enquiryId, capturedEnquiry);
+      return { provider: "fixture", message_id: "fixture-message" };
+    },
+    notify: async ({ enquiryId, status }) => {
+      operations.push("notify");
+      assert.equal(enquiryId, capturedEnquiry);
+      assert.equal(status, "accepted");
+    },
+    subscribe: async ({ email }) => {
+      operations.push("subscribe");
+      assert.equal(email, fixture.contact.email);
+    }
+  });
+  const res = response();
+
+  await handler(formRequest({
+    name: "A & B",
+    email: fixture.contact.email,
+    project: "Model portfolio",
+    message: "Editorial portraits & lookbook",
+    newsletter_consent: "on"
+  }), res);
+
+  assert.deepEqual(operations, ["persist", "email", "notify", "subscribe"]);
+  assert.equal(res.statusCode, 200);
+  assert.match(res.headers["content-type"], /^text\/html/);
+  assert.equal(res.headers["cache-control"], "no-store");
+  assert.equal(res.headers["x-robots-tag"], "noindex, nofollow");
+  assert.match(res.body, /Thanks, your enquiry has been sent/);
+  assert.match(res.body, /You are also subscribed to Field Notes/);
+  assert.equal(res.body.includes("A & B"), false);
+  assert.equal(res.body.includes(fixture.contact.email), false);
+  assert.equal(res.body.includes("Editorial portraits"), false);
+  assert.equal(res.body.includes(capturedEnquiry), false);
+});
+
+test("a native browser form preserves replay handling when an enquiry ID is supplied", async () => {
+  let sent = 0;
+  const handler = createContactHandler({
+    rateLimit: allow,
+    sync: async (event) => {
+      assert.equal(event.enquiry_id, fixture.enquiry_id);
+      return { notification_status: "accepted" };
+    },
+    send: async () => { sent += 1; }
+  });
+  const res = response();
+
+  await handler(formRequest({
+    enquiry_id: fixture.enquiry_id,
+    name: fixture.contact.name,
+    email: fixture.contact.email,
+    message: fixture.project.message
+  }), res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(sent, 0);
+  assert.match(res.body, /Enquiry sent/);
+});
+
+test("a native browser form shows validation and delivery failures without private data", async () => {
+  let sent = 0;
+  const handler = createContactHandler({
+    rateLimit: allow,
+    sync: async () => { throw new Error("private Radar failure"); },
+    send: async () => { sent += 1; }
+  });
+  const invalid = response();
+  await handler(formRequest({ name: fixture.contact.name, email: "invalid", message: fixture.project.message }), invalid);
+  assert.equal(invalid.statusCode, 400);
+  assert.match(invalid.body, /Please provide your name, email, and message/);
+  assert.match(invalid.body, /href="\/#contact"/);
+
+  const failed = response();
+  await handler(formRequest({ name: fixture.contact.name, email: fixture.contact.email, message: fixture.project.message }), failed);
+  assert.equal(failed.statusCode, 500);
+  assert.equal(sent, 0);
+  assert.match(failed.body, /Sorry, the message could not be sent right now/);
+  assert.equal(failed.body.includes("private Radar failure"), false);
+  assert.equal(failed.body.includes(fixture.contact.email), false);
+  assert.equal(failed.body.includes(fixture.project.message), false);
 });
 
 test("attribution is allowlisted and excludes click IDs and full URLs", () => {
