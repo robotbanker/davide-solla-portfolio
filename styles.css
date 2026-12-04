@@ -3824,7 +3824,9 @@ h2 { font-size: clamp(38px, 4.4vw, 72px); letter-spacing: -0.035em; line-height:
 .gallery-back, .gallery-close, .image-lightbox-close { min-height: 44px; }
 .privacy-page { background: var(--charcoal); }
 .privacy-banner, .privacy-panel { background: #131316; box-shadow: 0 12px 60px rgba(0,0,0,.36); border-color: rgba(240,240,238,.3); }
-.privacy-banner { padding: 24px; }
+.privacy-banner { padding: 16px; gap: 18px; }
+.privacy-banner-copy { gap: 4px; }
+.privacy-banner h2 { font-size: 24px; }
 .privacy-banner p, .privacy-panel p { font-size: 14px; }
 .privacy-actions button { font-size: 12px; min-height: 44px; }
 .newsletter-confirmation { background: var(--charcoal); }
@@ -3933,8 +3935,9 @@ h2 { font-size: clamp(38px, 4.4vw, 72px); letter-spacing: -0.035em; line-height:
   .gallery-intro h2 { font-size: clamp(52px, 15vw, 78px); }
   .gallery-strip { gap: 24px; }
   .site-footer { padding: 32px 24px; gap: 16px; }
-  .privacy-banner { padding: 22px; gap: 16px; }
-  .privacy-banner h2 { font-size: 27px; }
+  .privacy-banner { padding: 12px 16px; gap: 8px; }
+  .privacy-banner h2 { font-size: 22px; }
+  .privacy-banner p { line-height: 1.4; }
   .privacy-actions { grid-template-columns: 1fr 1fr; }
   .client-login-media { left: 0; }
   .client-login-content { padding: 142px 24px 70px; }

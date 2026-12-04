@@ -68,9 +68,16 @@ test("every service page is fully rendered with unique metadata and useful visib
     assert.match(html, /google-tag\.js\?v=3/);
     assert.equal((html.match(/<h1>/g) || []).length, 1);
     assert.match(html, new RegExp(`<h1>${escapeRegex(page.h1)}</h1>`));
-    assert.match(html, /Discuss the brief/);
-    assert.match(html, new RegExp(`href="/\\?service=${escapeRegex(page.slug)}#contact">Discuss the brief</a>`));
-    assert.match(html, new RegExp(`href="/\\?service=${escapeRegex(page.slug)}#contact">Enquire</a>`));
+    const serviceUrl = `/?service=${page.slug}`;
+    const isFashion = page.slug === "fashion-photographer-london";
+    const enquiryUrl = isFashion ? `${serviceUrl}&amp;brief=campaign#contact` : `${serviceUrl}#contact`;
+    assert.ok(html.includes(`href="${enquiryUrl}">Discuss your shoot</a>`));
+    assert.ok(html.includes(`href="${enquiryUrl}">Enquire</a>`));
+    assert.ok(html.includes('href="#relevant-work">See relevant work</a>'));
+    if (isFashion) {
+      assert.ok(html.includes(`href="${serviceUrl}#contact">Fashion editorial enquiry</a>`));
+      assert.ok(html.includes(`href="${enquiryUrl}">Campaign or lookbook enquiry</a>`));
+    }
     assert.doesNotMatch(html, /utm_source=website/);
     assert.doesNotMatch(html, /testimonial|guaranteed turnaround|starting (?:at|from) £|five-star/i);
 

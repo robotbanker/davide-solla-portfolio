@@ -37,7 +37,9 @@ test("every already-public album has one unique, server-rendered project URL", (
     assert.match(html, /data-analytics="enabled"/);
     assert.match(html, /privacy-consent\.js\?v=20261112-attribution/);
     assert.match(html, /google-tag\.js\?v=3/);
-    assert.match(html, /href="\/#contact">Start an enquiry<\/a>/);
+    const enquiryUrl = album.servicePath ? `/?service=${album.servicePath.split("/").pop()}#contact` : "/#contact";
+    assert.ok(html.includes(`href="${enquiryUrl}">Start an enquiry</a>`));
+    assert.ok(html.includes(`href="${enquiryUrl}">Enquire</a>`));
     assert.doesNotMatch(html, /utm_source=website/);
     assert.match(html, /<meta name="robots" content="index, follow, max-image-preview:large">/);
     assert.match(html, /<script type="application\/ld\+json">/);

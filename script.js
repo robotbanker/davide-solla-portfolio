@@ -47,10 +47,18 @@ const serviceProjectTypes = {
   "artist-portrait-photographer-london": "Artist or performer portrait",
   "fine-art-portrait-commissions": "Fine art portrait commission"
 };
-const requestedService = new URLSearchParams(window.location.search).get("service");
-const requestedProjectType = Object.hasOwn(serviceProjectTypes, requestedService)
+const enquiryParams = new URLSearchParams(window.location.search);
+const requestedService = enquiryParams.get("service");
+const brief = enquiryParams.get("brief");
+let requestedProjectType = Object.hasOwn(serviceProjectTypes, requestedService)
   ? serviceProjectTypes[requestedService]
   : "";
+if (requestedService === "fashion-photographer-london" && brief === "campaign") {
+  requestedProjectType = "Commercial campaign or lookbook";
+}
+if (requestedService === "fine-art-portrait-commissions" && brief === "print") {
+  requestedProjectType = "Fine art print";
+}
 const projectSelect = form?.elements?.namedItem?.("project");
 if (requestedProjectType && projectSelect?.options) {
   const matchingOption = [...projectSelect.options].find((option) => option.value === requestedProjectType);

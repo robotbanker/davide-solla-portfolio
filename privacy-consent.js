@@ -288,7 +288,8 @@
       </section>`;
 
     const coverPrivacy = document.querySelector("[data-cover-privacy]");
-    (coverPrivacy || document.body).append(banner);
+    const servicePrivacy = document.querySelector("[data-service-privacy]");
+    (coverPrivacy || servicePrivacy || document.body).append(banner);
     document.body.append(modal);
 
     document.querySelectorAll("[data-privacy-choice]").forEach((button) => {
@@ -298,10 +299,11 @@
         banner.hidden = true;
         if (settingsWereOpen) {
           closeSettings();
-        } else if (coverPrivacy) {
-          document.querySelector(".cover-actions a")?.focus({ preventScroll: true });
+        } else if (coverPrivacy || servicePrivacy) {
+          const action = coverPrivacy ? ".cover-actions a" : ".service-hero .hero-primary";
+          document.querySelector(action)?.focus({ preventScroll: true });
         } else {
-          document.querySelector("[data-privacy-settings]")?.focus();
+          document.querySelector("[data-privacy-settings]")?.focus({ preventScroll: true });
         }
       });
     });
